@@ -30,6 +30,9 @@ build() {
 check() {
   cd "$pkgname-$pkgver"
   export CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=target
+  # An opt-level in makepkg.conf turns these off for Rondine but not for its
+  # dependencies, and rust-embed needs them to agree.
+  export RUSTFLAGS="$RUSTFLAGS -C debug-assertions=on"
   cargo test --locked
 }
 
