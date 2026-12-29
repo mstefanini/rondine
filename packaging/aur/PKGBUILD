@@ -14,7 +14,7 @@ optdepends=("netbird: the service Rondine controls, unless installed another way
 # The release profile strips the programs and has its own link-time optimisation.
 options=(!debug !lto)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/$pkgver.tar.gz")
-sha256sums=(SKIP)
+sha256sums=(efcdc74a63f9b6934e5ea28d5121fe0794880496e4900a30eedae321406f94e1)
 
 prepare() {
   cd "$pkgname-$pkgver"
