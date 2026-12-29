@@ -1,0 +1,115 @@
+# Every push and pull request builds the Flatpak and the AppImage. A tag such as
+# v0.1.0 also publishes them as a GitHub release, then updates Flathub if enabled.
+name: Packages
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  version:
+    name: Check version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/check_version.py
+
+  flatpak:
+    name: Flatpak (${{ matrix.arch }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v7
+      # flatpak/flatpak-github-actions v6.8
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3
+        with:
+          manifest-path: packaging/flatpak/io.github.mstefanini.Rondine.yml
+          bundle: Rondine-${{ matrix.arch }}.flatpak
+          artifact-name: Rondine-${{ matrix.arch }}
+          arch: ${{ matrix.arch }}
+          branch: stable
+
+  appimage:
+    name: AppImage (${{ matrix.arch }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest runners there are: the AppImage needs their glibc or later.
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            desktop-file-utils libfontconfig-dev libfreetype-dev \
+            libwayland-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - run: packaging/appimage/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Rondine-${{ matrix.arch }}-AppImage
+          path: target/appimage/Rondine-${{ matrix.arch }}.AppImage
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [flatpak, appimage]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: bundles
+          merge-multiple: true
+      - name: Create the GitHub release
+        working-directory: bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum *.flatpak *.AppImage > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "Rondine ${GITHUB_REF_NAME#v}" *.flatpak *.AppImage SHA256SUMS
+
+  flathub:
+    name: Update Flathub
+    needs: release
+    if: vars.FLATHUB_ENABLED == 'true'
+    uses: ./.github/workflows/flathub.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      FLATHUB_TOKEN: ${{ secrets.FLATHUB_TOKEN }}

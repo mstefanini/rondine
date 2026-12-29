@@ -1,0 +1,67 @@
+[package]
+name = "rondine"
+version = "0.1.0"
+edition = "2024"
+description = "Unofficial Linux desktop client for NetBird"
+license = "BSD-3-Clause"
+repository = "https://github.com/mstefanini/Rondine"
+readme = "README.md"
+publish = false
+default-run = "rondine"
+
+# The two programs are built separately; see src/lib.rs.
+[[bin]]
+name = "rondine"
+path = "src/main.rs"
+required-features = ["tray"]
+
+[[bin]]
+name = "rondine-ui"
+path = "src/bin/rondine-ui.rs"
+required-features = ["ui"]
+
+[features]
+default = ["tray"]
+tray = ["dep:image", "dep:ksni", "dep:zbus"]
+ui = ["dep:gpui-kit"]
+
+[dependencies]
+anyhow = "1"
+bitflags = "2"
+futures = "0.3"
+gpui-kit = { version = "1.1.0", optional = true }
+hyper-util = { version = "0.1", features = ["tokio"] }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+ksni = { version = "0.3.9", optional = true }
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
+nix = { version = "0.30", features = ["fs", "user"] }
+prost = "0.14"
+prost-types = "0.14"
+rust-embed = { version = "8", features = ["include-exclude"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util", "net", "process", "time", "sync"] }
+tonic = "0.14"
+tonic-prost = "0.14"
+tonic-types = "0.14"
+tower = { version = "0.5", features = ["util"] }
+zbus = { version = "5", default-features = false, features = ["tokio"], optional = true }
+clap = { version = "4", features = ["derive", "env"] }
+
+[dev-dependencies]
+tokio-stream = { version = "0.1", features = ["net", "sync"] }
+
+[build-dependencies]
+protox = "0.10"
+tonic-prost-build = "0.14"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# Small code keeps resident memory low, and nothing here is limited by the CPU.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mstefanini.Rondine</id>
+  <name>Rondine</name>
+  <summary>Control your NetBird VPN</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>BSD-3-Clause</project_license>
+  <developer id="io.github.mstefanini">
+    <name>mstefanini</name>
+  </developer>
+  <description>
+    <p>Rondine is an unofficial desktop client for NetBird. It controls the NetBird service already installed on your computer, from a native window and a tray icon.</p>
+    <ul>
+      <li>Connect and disconnect, and sign in through your browser</li>
+      <li>See which peers are online, with latency and connection details</li>
+      <li>Choose network resources and exit nodes</li>
+      <li>Switch between profiles and self-hosted servers</li>
+      <li>Change client settings such as DNS, routing and firewall rules</li>
+    </ul>
+    <p>The NetBird service must be installed separately. Rondine is not affiliated with or endorsed by NetBird GmbH.</p>
+  </description>
+  <launchable type="desktop-id">io.github.mstefanini.Rondine.desktop</launchable>
+  <url type="homepage">https://github.com/mstefanini/Rondine</url>
+  <url type="bugtracker">https://github.com/mstefanini/Rondine/issues</url>
+  <url type="vcs-browser">https://github.com/mstefanini/Rondine</url>
+  <url type="contribute">https://github.com/mstefanini/Rondine/blob/main/CONTRIBUTING.md</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Peers and connection status</caption>
+      <image>https://raw.githubusercontent.com/mstefanini/Rondine/main/assets/screenshots/peers.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Settings</caption>
+      <image>https://raw.githubusercontent.com/mstefanini/Rondine/main/assets/screenshots/settings.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#a9c2ff</color>
+    <color type="primary" scheme_preference="dark">#1b3a9c</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-23">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

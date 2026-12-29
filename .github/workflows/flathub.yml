@@ -1,0 +1,92 @@
+# Opens a pull request that moves the existing Flathub package to a new release.
+#
+# It cannot make the first submission: Flathub requires a person to write the
+# manifest and submit it. See docs/RELEASING.md before enabling this.
+name: Flathub
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      FLATHUB_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Released tag, such as v0.1.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flathub
+
+env:
+  APP_ID: io.github.mstefanini.Rondine
+
+jobs:
+  update:
+    name: Open update pull request
+    if: vars.FLATHUB_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: flathub/${{ env.APP_ID }}
+          token: ${{ secrets.FLATHUB_TOKEN }}
+          path: package
+      - uses: actions/checkout@v7
+        with:
+          repository: flatpak/flatpak-builder-tools
+          ref: 9d86d336a39b9af38b86f114b6ce5820fe260f91
+          path: tools
+          persist-credentials: false
+
+      - name: Point the manifest at the release
+        run: |
+          python3 source/.github/scripts/update_flathub.py package \
+            --url "https://github.com/$GITHUB_REPOSITORY" \
+            --tag "$TAG" --commit "$(git -C source rev-parse HEAD)"
+
+      - name: Regenerate the crate list
+        run: |
+          if [ -f package/cargo-sources.json ]; then
+            python3 -m venv venv
+            venv/bin/pip install --quiet aiohttp tomlkit
+            venv/bin/python tools/cargo/flatpak-cargo-generator.py \
+              source/Cargo.lock -o package/cargo-sources.json
+          fi
+
+      - name: Open the pull request
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ secrets.FLATHUB_TOKEN }}
+          GH_REPO: flathub/${{ env.APP_ID }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Flathub already has $TAG."
+            exit 0
+          fi
+          base=$(git branch --show-current)
+          branch="update-$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit --all --message "Update to ${TAG#v}"
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base "$base" --head "$branch" --title "Update to ${TAG#v}" \
+              --body "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          fi

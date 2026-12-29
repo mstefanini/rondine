@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Rondine
+GenericName=VPN Client
+Comment=Desktop client for NetBird
+Exec=rondine
+Icon=io.github.mstefanini.Rondine
+Terminal=false
+Categories=Network;
+Keywords=vpn;netbird;wireguard;
+StartupWMClass=io.github.mstefanini.Rondine

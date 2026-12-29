@@ -1,0 +1,56 @@
+# Builds the bundles attached to GitHub releases.
+#
+# Do NOT submit this file to Flathub: it was written with AI assistance, which
+# Flathub's Generative AI policy forbids for manifests. See docs/RELEASING.md.
+id: io.github.mstefanini.Rondine
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: rondine
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Checking that a self-hosted management server is reachable.
+  - --share=network
+  # The NetBird daemon.
+  - --filesystem=/run/netbird.sock
+  # Selected profile and account emails, shared with the netbird command.
+  - --filesystem=xdg-config/netbird:create
+  # Whether Plasma's panel is light or dark, for the tray icon.
+  - --filesystem=xdg-config/kdeglobals:ro
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/rondine/cargo
+modules:
+  - name: rondine
+    buildsystem: simple
+    build-options:
+      # Crates are downloaded during the build and verified against Cargo.lock.
+      build-args:
+        - --share=network
+    build-commands:
+      - cargo build --release --locked --bin rondine
+      - cargo build --release --locked --bin rondine-ui --no-default-features --features ui
+      - install -Dm755 target/release/rondine target/release/rondine-ui -t ${FLATPAK_DEST}/bin
+      - install -Dm644 assets/desktop/${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications
+      - install -Dm644 assets/desktop/${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+      - install -Dm644 assets/desktop/rondine.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/${FLATPAK_ID}.png
+      - install -Dm644 assets/desktop/rondine.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - install -Dm644 LICENSE LICENSE-NETBIRD assets/fonts/LICENSE-* -t ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}
+      - install -Dm644 assets/icons/LICENSE ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/LICENSE-Lucide
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - .flatpak-builder
+          - flatpak_app
+          - repo
+          - target
