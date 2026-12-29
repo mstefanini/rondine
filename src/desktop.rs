@@ -34,23 +34,27 @@ pub fn register() {
     if prefs::sandboxed() {
         return;
     }
-    let result = prefs::launcher()
-        .and_then(|exec| register_in(&data_home(), &system_data_dirs(), &entry(&exec)));
+    let result =
+        prefs::launcher().and_then(|exec| register_in(&data_home(), &system_data_dirs(), &exec));
     if let Err(err) = result {
         log::warn!("register the desktop entry: {err:#}");
     }
 }
 
 /// Not shown among the applications: it is only there to be looked up.
-fn entry(exec: &str) -> String {
+///
+/// The icon is a path because a running Plasma doesn't notice new folders in an
+/// icon theme, and we may just have created the one it is in.
+fn entry(exec: &str, icon: &Path) -> String {
+    let icon = icon.display();
     format!(
         "[Desktop Entry]\nType=Application\nName=Rondine\nComment=Desktop client for NetBird\n\
-         Exec={exec}\nIcon={DESKTOP_ID}\nTerminal=false\nNoDisplay=true\n\
+         Exec={exec}\nIcon={icon}\nTerminal=false\nNoDisplay=true\n\
          StartupWMClass={DESKTOP_ID}\n{MARK}\n"
     )
 }
 
-fn register_in(home: &Path, system: &[PathBuf], entry: &str) -> Result<()> {
+fn register_in(home: &Path, system: &[PathBuf], exec: &str) -> Result<()> {
     let name = Path::new("applications").join(format!("{DESKTOP_ID}.desktop"));
     let ours = home.join(&name);
     let icon = home.join(format!("icons/hicolor/scalable/apps/{DESKTOP_ID}.svg"));
@@ -72,7 +76,8 @@ fn register_in(home: &Path, system: &[PathBuf], entry: &str) -> Result<()> {
     if !icon.exists() {
         prefs::write_private(&icon, ICON)?;
     }
-    if current.as_deref() != Some(entry) {
+    let entry = entry(exec, &icon);
+    if current.as_deref() != Some(entry.as_str()) {
         prefs::write_private(&ours, entry.as_bytes())?;
     }
     Ok(())
@@ -87,11 +92,19 @@ mod tests {
         let root = std::env::temp_dir().join(format!("rondine-entry-{}", std::process::id()));
         let (home, system) = (root.join("home"), root.join("system"));
         let name = format!("applications/{DESKTOP_ID}.desktop");
-        let register = |exec| register_in(&home, std::slice::from_ref(&system), &entry(exec));
+        let register = |exec| register_in(&home, std::slice::from_ref(&system), exec);
         let read = || std::fs::read_to_string(home.join(&name));
 
         register("a").unwrap();
         assert!(read().unwrap().contains("Exec=a\n"));
+        let icon = format!("icons/hicolor/scalable/apps/{DESKTOP_ID}.svg");
+        let icon = home.join(icon);
+        assert!(icon.exists());
+        assert!(
+            read()
+                .unwrap()
+                .contains(&format!("Icon={}\n", icon.display()))
+        );
         // The program was moved.
         register("b").unwrap();
         assert!(read().unwrap().contains("Exec=b\n"));
