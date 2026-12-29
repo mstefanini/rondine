@@ -1,11 +1,11 @@
-# Every push and pull request builds the Flatpak and the AppImage. A tag such as
-# v0.1.0 also publishes them as a GitHub release, then updates Flathub if enabled.
+# Every push and pull request builds every package. A tag such as
+# 0.1.0 also publishes them as a GitHub release, then updates Flathub if enabled.
 name: Packages
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["[0-9]*"]
   pull_request:
   workflow_dispatch:
 
@@ -82,10 +82,60 @@ jobs:
           path: target/appimage/Rondine-${{ matrix.arch }}.AppImage
           if-no-files-found: error
 
+  packages:
+    name: deb and rpm (${{ matrix.arch }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest runners, as for the AppImage.
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig-dev libfreetype-dev \
+            libwayland-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - run: packaging/linux/build.sh
+      - name: Install them on several distributions
+        run: |
+          try() {
+            echo "::group::$1"
+            docker run --rm -v "$PWD/target/packages:/packages:ro" "$1" sh -ec "$2
+              rondine --version
+              ldd /usr/bin/rondine-ui
+              ! ldd /usr/bin/rondine-ui | grep 'not found'"
+            echo "::endgroup::"
+          }
+          deb="apt-get update -q && apt-get install -qy --no-install-recommends /packages/Rondine-${{ matrix.arch }}.deb"
+          rpm=/packages/Rondine-${{ matrix.arch }}.rpm
+          try debian:12 "$deb"
+          try ubuntu:24.04 "$deb"
+          try fedora:latest "dnf install -y --setopt=install_weak_deps=False $rpm"
+          try opensuse/tumbleweed "zypper --non-interactive install --no-recommends --allow-unsigned-rpm $rpm"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Rondine-${{ matrix.arch }}-deb-rpm
+          path: |
+            target/packages/Rondine-${{ matrix.arch }}.deb
+            target/packages/Rondine-${{ matrix.arch }}.rpm
+          if-no-files-found: error
+
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [flatpak, appimage]
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [flatpak, appimage, packages]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -100,9 +150,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          sha256sum *.flatpak *.AppImage > SHA256SUMS
+          sha256sum *.flatpak *.AppImage *.deb *.rpm > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            --title "Rondine ${GITHUB_REF_NAME#v}" *.flatpak *.AppImage SHA256SUMS
+            --title "Rondine $GITHUB_REF_NAME" \
+            *.flatpak *.AppImage *.deb *.rpm SHA256SUMS
 
   flathub:
     name: Update Flathub

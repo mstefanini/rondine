@@ -45,6 +45,24 @@ You need the NetBird service first: follow the
 [NetBird installation guide](https://docs.netbird.io/how-to/installation).
 Rondine is developed against version 0.85.2.
 
+### Debian, Ubuntu, Fedora and openSUSE
+
+Download the `.deb` or `.rpm` for your processor from the
+[latest release](https://github.com/mstefanini/Rondine/releases/latest), then:
+
+    sudo apt install ./Rondine-x86_64.deb                         # Debian 12, Ubuntu 22.04 or later
+    sudo dnf install ./Rondine-x86_64.rpm                         # Fedora
+    sudo zypper install --allow-unsigned-rpm ./Rondine-x86_64.rpm # openSUSE Tumbleweed
+
+These don't update themselves: install the new file for each release.
+
+### Arch Linux
+
+There is a [PKGBUILD](packaging/aur/PKGBUILD) that builds the latest release. In a copy
+of this repository:
+
+    cd packaging/aur && makepkg --syncdeps --install
+
 ### Flatpak
 
 Download the bundle for your processor from the
@@ -56,6 +74,9 @@ The sandbox brings a few limits:
 
 - If the NetBird service starts or restarts after Rondine, restart Rondine too.
 - "Launch at login" is not offered; use your desktop's autostart settings.
+
+To build the bundle yourself, install `flatpak-builder`, add the Flathub remote for your
+user and run `make flatpak`. The result is in `target/flatpak`.
 
 ### AppImage
 

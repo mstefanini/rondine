@@ -18,7 +18,7 @@ modules:
     sources:
       - type: git  # ours
         url: https://github.com/me/app.git
-        tag: v1
+        tag: 1.0
         commit: bbbb
       - cargo-sources.json
 """
@@ -26,31 +26,31 @@ modules:
 
 class UpdateFlathub(unittest.TestCase):
     def test_changes_only_our_source(self):
-        expected = YAML.replace("tag: v1", "tag: v2").replace("bbbb", "cccc")
-        self.assertEqual(update(YAML, URL, "v2", "cccc"), expected)
+        expected = YAML.replace("tag: 1.0", "tag: 2.0").replace("bbbb", "cccc")
+        self.assertEqual(update(YAML, URL, "2.0", "cccc"), expected)
 
     def test_url_first_and_quoted(self):
-        text = "- url: 'https://github.com/me/App'\n  commit: \"b\"\n  tag: 'v1'\n- url: x\n  tag: v1\n"
+        text = "- url: 'https://github.com/me/App'\n  commit: \"b\"\n  tag: '1.0'\n- url: x\n  tag: 1.0\n"
         self.assertEqual(
-            update(text, URL, "v2", "c"),
-            "- url: 'https://github.com/me/App'\n  commit: \"c\"\n  tag: 'v2'\n- url: x\n  tag: v1\n",
+            update(text, URL, "2.0", "c"),
+            "- url: 'https://github.com/me/App'\n  commit: \"c\"\n  tag: '2.0'\n- url: x\n  tag: 1.0\n",
         )
 
     def test_json(self):
-        source = {"type": "git", "url": URL, "tag": "v1", "commit": "b"}
+        source = {"type": "git", "url": URL, "tag": "1.0", "commit": "b"}
         text = json.dumps({"modules": [{"name": "a", "sources": [source, "x.json"]}]}, indent=4)
-        changed = json.loads(update(text, URL, "v2", "c"))
-        self.assertEqual(changed["modules"][0]["sources"][0], source | {"tag": "v2", "commit": "c"})
+        changed = json.loads(update(text, URL, "2.0", "c"))
+        self.assertEqual(changed["modules"][0]["sources"][0], source | {"tag": "2.0", "commit": "c"})
 
     def test_refuses_unexpected_manifests(self):
         for text in ("", YAML.replace("me/app", "me/fork"), YAML.replace("        commit: bbbb\n", "")):
             with self.assertRaises(ValueError):
-                update(text, URL, "v2", "c")
+                update(text, URL, "2.0", "c")
 
 
 class CheckVersion(unittest.TestCase):
     def test_tag_is_compared(self):
-        self.assertEqual(versions(ref_type="tag", ref_name="v9.9")["tag"], "9.9")
+        self.assertEqual(versions(ref_type="tag", ref_name="9.9")["tag"], "9.9")
         self.assertNotIn("tag", versions(ref_type="branch", ref_name="main"))
 
 

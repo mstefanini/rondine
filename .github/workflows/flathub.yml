@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Released tag, such as v0.1.0
+        description: Released tag, such as 0.1.0
         type: string
         required: true
 
@@ -84,9 +84,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git commit --all --message "Update to ${TAG#v}"
+          git commit --all --message "Update to $TAG"
           git push --force origin "$branch"
           if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
-            gh pr create --base "$base" --head "$branch" --title "Update to ${TAG#v}" \
+            gh pr create --base "$base" --head "$branch" --title "Update to $TAG" \
               --body "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
           fi

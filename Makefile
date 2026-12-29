@@ -4,7 +4,7 @@ UI := --no-default-features --features ui
 PREFIX ?= $(HOME)/.local
 APP_ID := io.github.mstefanini.Rondine
 
-.PHONY: build debug run check install appimage
+.PHONY: build debug run check install install-files appimage packages flatpak
 
 # Optimised, in target/release
 build:
@@ -29,10 +29,33 @@ check:
 	cargo test --locked $(UI)
 
 install: build
+	$(MAKE) install-files
+
+# Without building first, for packages
+SHARE = $(DESTDIR)$(PREFIX)/share
+install-files:
 	install -Dm755 target/release/rondine target/release/rondine-ui -t $(DESTDIR)$(PREFIX)/bin
-	install -Dm644 assets/desktop/$(APP_ID).desktop -t $(DESTDIR)$(PREFIX)/share/applications
-	install -Dm644 assets/desktop/rondine.svg $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/$(APP_ID).svg
+	install -Dm644 assets/desktop/$(APP_ID).desktop -t $(SHARE)/applications
+	install -Dm644 assets/desktop/$(APP_ID).metainfo.xml -t $(SHARE)/metainfo
+	install -Dm644 assets/desktop/rondine.png $(SHARE)/icons/hicolor/256x256/apps/$(APP_ID).png
+	install -Dm644 assets/desktop/rondine.svg $(SHARE)/icons/hicolor/scalable/apps/$(APP_ID).svg
+	install -Dm644 LICENSE LICENSE-NETBIRD assets/fonts/LICENSE-* -t $(SHARE)/licenses/rondine
+	install -Dm644 assets/icons/LICENSE $(SHARE)/licenses/rondine/LICENSE-Lucide
 
 # target/appimage/Rondine-<arch>.AppImage
 appimage:
 	packaging/appimage/build.sh
+
+# target/packages/Rondine-<arch>.deb and .rpm
+packages:
+	packaging/linux/build.sh
+
+# target/flatpak/Rondine-<arch>.flatpak; needs flatpak-builder and the Flathub remote
+ARCH := $(shell uname -m)
+flatpak:
+	flatpak-builder --user --install-deps-from=flathub --force-clean --default-branch=stable \
+		--state-dir=target/flatpak/state --repo=target/flatpak/repo \
+		target/flatpak/build packaging/flatpak/$(APP_ID).yml
+	flatpak build-bundle --arch=$(ARCH) \
+		--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+		target/flatpak/repo target/flatpak/Rondine-$(ARCH).flatpak $(APP_ID) stable

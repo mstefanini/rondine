@@ -19,7 +19,7 @@ def versions(root=ROOT, ref_type="", ref_name=""):
         "metainfo": metainfo.find("releases/release").get("version"),
     }
     if ref_type == "tag":
-        found["tag"] = ref_name.removeprefix("v")
+        found["tag"] = ref_name
     return found
 
 

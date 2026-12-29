@@ -4,3 +4,7 @@
 /repo
 *.flatpak
 __pycache__/
+/packaging/aur/*
+!/packaging/aur/PKGBUILD
+!/packaging/aur/.SRCINFO
+!/packaging/aur/update.sh

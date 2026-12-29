@@ -1,0 +1,39 @@
+# Maintainer: mstefanini <dev@mstefanini.com>
+# Run update.sh after a release: it sets the version and checksum.
+pkgname=rondine
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Unofficial Linux desktop client for NetBird"
+arch=(x86_64 aarch64)
+url="https://github.com/mstefanini/rondine"
+license=(BSD-3-Clause)
+depends=(glibc libgcc libxcb libxkbcommon libxkbcommon-x11 vulkan-icd-loader wayland)
+makedepends=(cargo)
+optdepends=("netbird: the service Rondine controls, unless installed another way"
+            "vulkan-driver: hardware rendering")
+# The release profile strips the programs and has its own link-time optimisation.
+options=(!debug !lto)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/$pkgver.tar.gz")
+sha256sums=(SKIP)
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=target
+  make build
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  export CARGO_NET_OFFLINE=true CARGO_TARGET_DIR=target
+  cargo test --locked
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make install-files DESTDIR="$pkgdir" PREFIX=/usr
+}

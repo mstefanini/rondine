@@ -4,13 +4,25 @@
 2. Add a `<release>` at the top of the list in
    `assets/desktop/io.github.mstefanini.Rondine.metainfo.xml`.
 3. Check that they agree: `python3 .github/scripts/check_version.py`
-4. Merge to `main`, wait for the workflows to pass, then tag:
+4. Merge to `main`, wait for the workflows to pass, then tag. Tags have no `v`:
 
-       git tag -a v0.2.0 -m "Rondine 0.2.0"
-       git push origin v0.2.0
+       git tag -a 0.2.0 -m "Rondine 0.2.0"
+       git push origin 0.2.0
 
-The Packages workflow builds a Flatpak and an AppImage for x86_64 and aarch64 and
-publishes them as a GitHub release.
+The Packages workflow builds the Flatpak, AppImage, `.deb` and `.rpm` for x86_64 and
+aarch64 and publishes them as a GitHub release.
+
+## AUR
+
+`packaging/aur/` builds from the source of a tag, so update it after the release:
+
+    packaging/aur/update.sh 0.2.0
+    cd packaging/aur && makepkg --cleanbuild --syncdeps
+
+Commit the changed `PKGBUILD` and `.SRCINFO` here, then copy both to a clone of
+`ssh://aur@aur.archlinux.org/rondine.git` and push its `master` branch. That needs an
+[AUR account](https://wiki.archlinux.org/title/AUR_submission_guidelines) with your SSH
+key.
 
 ## Flathub
 

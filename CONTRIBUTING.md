@@ -47,6 +47,8 @@ empty directory to keep your settings and selected profile unchanged.
 | `tools/make_icons.py` | generates the logo, app icon and tray icons |
 | `packaging/flatpak/` | Flatpak manifest for release bundles |
 | `packaging/appimage/` | script that builds the AppImage |
+| `packaging/linux/` | script that builds the `.deb` and `.rpm` |
+| `packaging/aur/` | Arch Linux package |
 
 ## Send a change
 

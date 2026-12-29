@@ -1,0 +1,48 @@
+# The .deb and .rpm packages. build.sh sets the variables and stages the files.
+name: rondine
+version: ${VERSION}
+release: "1"
+arch: ${PACKAGE_ARCH}
+platform: linux
+section: net
+priority: optional
+maintainer: mstefanini <dev@mstefanini.com>
+homepage: https://github.com/mstefanini/Rondine
+license: BSD-3-Clause
+description: |
+  Unofficial Linux desktop client for NetBird
+  A window and tray icon to control the NetBird service, which has to be
+  installed separately. Not affiliated with or endorsed by NetBird GmbH.
+contents:
+  - src: target/packages/root/usr
+    dst: /usr
+    type: tree
+  - src: LICENSE
+    dst: /usr/share/doc/rondine/copyright
+    packager: deb
+# rondine-ui loads Wayland, Vulkan and EGL while it runs, so they don't show in ldd.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= ${GLIBC})
+      - libgcc-s1
+      - libwayland-client0
+      - libxcb1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libvulkan1 | libegl1
+    recommends:
+      - netbird
+      - mesa-vulkan-drivers
+  # Library names, because Fedora and openSUSE name the packages differently.
+  rpm:
+    depends:
+      - libc.so.6(GLIBC_${GLIBC})(64bit)
+      - libgcc_s.so.1()(64bit)
+      - libwayland-client.so.0()(64bit)
+      - libxcb.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libxkbcommon-x11.so.0()(64bit)
+      - libvulkan.so.1()(64bit)
+    recommends:
+      - netbird
