@@ -21,6 +21,9 @@ struct Options {
 }
 
 fn main() -> Result<()> {
+    // The AppImage starts us through a link, and system monitors would show its
+    // name, AppRun. Only cosmetic, so failing is fine.
+    let _ = std::fs::write("/proc/self/comm", "rondine");
     resident::tune_allocator();
     env_logger::Builder::from_env(
         env_logger::Env::default().default_filter_or("warn,rondine=info"),
