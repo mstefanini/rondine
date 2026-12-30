@@ -75,6 +75,11 @@ The sandbox brings a few limits:
 - If the NetBird service starts or restarts after Rondine, restart Rondine too.
 - "Launch at login" is not offered; use your desktop's autostart settings.
 
+If you ran the AppImage or a build from source of version 0.1.0 before, Rondine may be
+missing from the menu. Delete the hidden entry it left behind:
+
+    rm ~/.local/share/applications/io.github.mstefanini.Rondine.desktop
+
 To build the bundle yourself, install `flatpak-builder`, add the Flathub remote for your
 user and run `make flatpak`. The result is in `target/flatpak`.
 

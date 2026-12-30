@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 
 pub const APP_ID: &str = "rondine";
 
-/// Names the desktop entry and the Flatpak; windows must report the same id.
+/// Names the desktop entry of the packages, and the Flatpak. Windows must report
+/// the id of the entry in use; see [`crate::desktop::id`].
 pub const DESKTOP_ID: &str = "io.github.mstefanini.Rondine";
 
 /// Whether this is the Flatpak build, which cannot start host programs.
@@ -172,8 +173,9 @@ pub fn set_autostart(enabled: bool) -> Result<()> {
     }
     let entry = format!(
         "[Desktop Entry]\nType=Application\nName=Rondine\nComment=Desktop client for NetBird\n\
-         Exec={} --minimized\nIcon={DESKTOP_ID}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
-        launcher()?
+         Exec={} --minimized\nIcon={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+        launcher()?,
+        crate::desktop::id(),
     );
     write_private(&path, entry.as_bytes())
 }

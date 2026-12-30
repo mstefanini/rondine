@@ -19,9 +19,10 @@ use gpui_kit::{
 use rondine::{
     assets,
     daemon::{DEFAULT_ADDR, Daemon},
+    desktop,
     i18n::t,
     ipc::{self, Command, Link, Report},
-    prefs::{DESKTOP_ID, Prefs},
+    prefs::Prefs,
     state::{AppEvent, AppState, Tab},
     theme,
     ui::{
@@ -81,7 +82,7 @@ fn take_socket() -> Result<UnixStream> {
 
 fn start(daemon: Daemon, link: Link, mut commands: mpsc::UnboundedReceiver<Command>, cx: &mut App) {
     gpui_kit::init(cx);
-    cx.set_app_identity(DESKTOP_ID, "Rondine");
+    cx.set_app_identity(desktop::id(), "Rondine");
     if let Err(err) = cx.text_system().add_fonts(assets::fonts()) {
         log::warn!("load fonts: {err}");
     }
@@ -255,7 +256,7 @@ fn window_options(title: SharedString, size: Size<Pixels>, cx: &App) -> WindowOp
             ..Default::default()
         }),
         is_resizable: false,
-        app_id: Some(DESKTOP_ID.to_string()),
+        app_id: Some(desktop::id().to_string()),
         window_decorations: Some(WindowDecorations::Server),
         ..Default::default()
     }

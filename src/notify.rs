@@ -9,7 +9,7 @@ use futures::StreamExt as _;
 use tokio::sync::{OnceCell, mpsc::UnboundedSender};
 use zbus::zvariant::Value;
 
-use crate::{prefs::DESKTOP_ID, resident::Message};
+use crate::{desktop, resident::Message};
 
 /// Sent when the notification itself is clicked rather than a button.
 const DEFAULT_ACTION: &str = "default";
@@ -86,9 +86,10 @@ impl Notifier {
         for (key, (label, _)) in keys.iter().zip(&buttons) {
             actions.extend([key.as_str(), label]);
         }
-        let hints = HashMap::from([("desktop-entry", Value::from(DESKTOP_ID))]);
+        let app = desktop::id();
+        let hints = HashMap::from([("desktop-entry", Value::from(app))]);
         let id = proxy
-            .notify("Rondine", 0, DESKTOP_ID, title, body, &actions, hints, -1)
+            .notify("Rondine", 0, app, title, body, &actions, hints, -1)
             .await?;
         let answers = buttons.into_iter().map(|(_, answer)| answer).collect();
         self.0.shown.lock().unwrap().insert(id, answers);

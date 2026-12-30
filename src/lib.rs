@@ -7,14 +7,13 @@ compile_error!("build `rondine` and `rondine-ui` separately, each with only its 
 
 pub mod assets;
 pub mod daemon;
+pub mod desktop;
 pub mod i18n;
 pub mod ipc;
 pub mod model;
 pub mod prefs;
 pub mod proto;
 
-#[cfg(feature = "tray")]
-pub mod desktop;
 #[cfg(feature = "tray")]
 pub mod notify;
 #[cfg(feature = "tray")]
