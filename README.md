@@ -97,7 +97,8 @@ and turn that off and on again if you move it. If it can't be mounted, add
 `--appimage-extract-and-run`.
 
 To build one yourself, install what "From source" lists and `curl`, then run
-`packaging/appimage/build.sh`. It will need a glibc at least as new as yours.
+`packaging/appimage/build.sh`. It will need a glibc at least as new as yours. With
+`patchelf` installed, it shares its build with `make`.
 
 ### From source
 

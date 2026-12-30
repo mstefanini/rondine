@@ -39,12 +39,21 @@ fetch() {
 # DT_RPATH rather than LD_LIBRARY_PATH, which would leak into the browser and
 # other programs Rondine starts; and rather than DT_RUNPATH, which the bundled
 # libraries would not use to find each other.
-cargo build --release --locked --bin rondine
-cargo rustc --release --locked --bin rondine-ui --no-default-features --features ui -- \
-  -C link-arg=-Wl,--disable-new-dtags,-rpath,'$ORIGIN/../lib'
-
+#
+# patchelf sets it in a copy, so that the other packages can use the same build.
+# Without patchelf, rondine-ui is linked for the AppImage alone.
+rpath='$ORIGIN/../lib'
 rm -rf "$appdir"
-install -Dm755 target/release/rondine target/release/rondine-ui -t "$appdir/usr/bin"
+if command -v patchelf >/dev/null; then
+  make build
+  install -Dm755 target/release/rondine target/release/rondine-ui -t "$appdir/usr/bin"
+  patchelf --force-rpath --set-rpath "$rpath" "$appdir/usr/bin/rondine-ui"
+else
+  cargo build --release --locked --bin rondine
+  cargo rustc --release --locked --bin rondine-ui --no-default-features --features ui -- \
+    -C link-arg="-Wl,--disable-new-dtags,-rpath,$rpath"
+  install -Dm755 target/release/rondine target/release/rondine-ui -t "$appdir/usr/bin"
+fi
 install -Dm644 "assets/desktop/$app_id.desktop" -t "$appdir/usr/share/applications"
 install -Dm644 "assets/desktop/$app_id.metainfo.xml" \
   "$appdir/usr/share/metainfo/$app_id.appdata.xml"
@@ -66,6 +75,11 @@ for library in libxkbcommon.so.0 libxkbcommon-x11.so.0 libxcb-xkb.so.1; do
   fi
   install -Dm644 "$path" "$appdir/usr/lib/$library"
 done
+# The loader has to pick the bundled ones over those of the system.
+if ! ldd "$appdir/usr/bin/rondine-ui" | grep -q 'libxkbcommon.so.0 => .*/usr/bin/../lib/'; then
+  echo "rondine-ui does not use the bundled libraries" >&2
+  exit 1
+fi
 # Their notices, where Debian and Arch keep them.
 for notice in /usr/share/doc/libx{kbcommon0,kbcommon-x11-0,cb-xkb1}/copyright \
   /usr/share/licenses/libx{kbcommon,cb}/*; do
