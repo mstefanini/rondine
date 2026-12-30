@@ -31,11 +31,13 @@ check:
 install: build
 	$(MAKE) install-files
 
-# Without building first, for packages
+# Without building first, for packages. The desktop entry gets the full path, because
+# desktops often don't look for programs in ~/.local/bin.
 SHARE = $(DESTDIR)$(PREFIX)/share
 install-files:
 	install -Dm755 target/release/rondine target/release/rondine-ui -t $(DESTDIR)$(PREFIX)/bin
 	install -Dm644 assets/desktop/$(APP_ID).desktop -t $(SHARE)/applications
+	sed -i 's|^Exec=rondine$$|Exec=$(PREFIX)/bin/rondine|' $(SHARE)/applications/$(APP_ID).desktop
 	install -Dm644 assets/desktop/$(APP_ID).metainfo.xml -t $(SHARE)/metainfo
 	install -Dm644 assets/desktop/rondine.png $(SHARE)/icons/hicolor/256x256/apps/$(APP_ID).png
 	install -Dm644 assets/desktop/rondine.svg $(SHARE)/icons/hicolor/scalable/apps/$(APP_ID).svg
