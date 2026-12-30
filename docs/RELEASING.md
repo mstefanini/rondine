@@ -10,7 +10,8 @@
        git push origin 0.2.0
 
 The Packages workflow builds the Flatpak, AppImage, `.deb` and `.rpm` for x86_64 and
-aarch64 and publishes them as a GitHub release.
+aarch64 and publishes them as a GitHub release. Only tags get the full optimisation of
+`Cargo.toml`: packages from other runs are larger, and not meant for publishing.
 
 ## AUR
 
