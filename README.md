@@ -189,6 +189,10 @@ computer (KDE Plasma on Wayland, AMD graphics), with release builds, version 0.8
 official client and a simulated service with 12 peers. The official client was showing its
 welcome window. Results differ with the desktop, graphics driver and size of the network.
 
+The Flatpak uses more with a window open, about 95 MB on the same kind of system. It comes
+with its own graphics drivers, which it usually cannot share with other programs. Most of
+that is file data that Linux can drop when memory runs short.
+
 ## Contribute
 
 Bug reports, translation fixes and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md)
